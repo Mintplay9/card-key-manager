@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>卡密管理系统</title>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        #root {
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            color: white;
+        }
+
+        .header-content {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            margin-top: 0.5rem;
+        }
+
+        .stats-row {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 1rem;
+        }
+
+        .stat-badge {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: 600;
+            backdrop-filter: blur(10px);
+        }
+
+        .stat-badge.success {
+            background: rgba(34, 197, 94, 0.3);
+        }
+
+        .stat-badge.used {
+            background: rgba(239, 68, 68, 0.3);
+        }
+
+        .categories-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .category-card {
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s, box-shadow 0.2s;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .category-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .category-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            color: #667eea;
+        }
+
+        .category-header h3 {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .category-stats {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat {
+            background: #f3f4f6;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .category-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .add-category-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: 2px dashed #d1d5db;
+            background: rgba(255, 255, 255, 0.5);
+            color: #6b7280;
+            min-height: 200px;
+        }
+
+        .add-category-card:hover {
+            border-color: #667eea;
+            color: #667eea;
+            background: rgba(255, 255, 255, 0.8);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            flex: 1;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #e5e7eb;
+            color: #374151;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+        }
+
+        .btn-danger-icon {
+            background: #fee2e2;
+            color: #dc2626;
+            padding: 0.75rem;
+        }
+
+        .btn-block {
+            width: 100%;
+        }
+
+        .btn-back {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            backdrop-filter: blur(10px);
+            margin-bottom: 1rem;
+        }
+
+        .input, .textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-family: inherit;
+            transition: border-color 0.2s;
+        }
+
+        .input:focus, .textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .textarea {
+            resize: vertical;
+            min-height: 100px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            gap: 2rem;
+        }
+
+        @media (max-width: 1024px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .panel h2 {
+            font-size: 1.8rem;
+            margin-bottom: 1.5rem;
+            color: #1f2937;
+        }
+
+        .panel h3 {
+            font-size: 1.2rem;
+            margin-bottom: 1rem;
+            color: #374151;
+        }
+
+        .section {
+            margin-bottom: 2rem;
+            padding-bottom: 2rem;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .section:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .keys-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .key-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        .key-item.unused {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+        }
+
+        .key-item.used {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            opacity: 0.7;
+        }
+
+        .key-content {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+            flex: 1;
+        }
+
+        .key-content code {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #1f2937;
+        }
+
+        .key-date {
+            font-size: 0.75rem;
+            color: #6b7280;
+        }
+
+        .key-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .btn-icon {
+            background: transparent;
+            border: none;
+            padding: 0.5rem;
+            cursor: pointer;
+            color: #6b7280;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+
+        .btn-icon:hover {
+            background: #f3f4f6;
+            color: #374151;
+        }
+
+        .btn-icon.danger:hover {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .notification {
+            position: fixed;
+            top: 2rem;
+            right: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 1rem 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            font-weight: 600;
+            z-index: 1000;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .notification.success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: white;
+        }
+
+        .notification.error {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .retrieved-section {
+            background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 2px solid #bbf7d0;
+        }
+
+        .retrieved-keys {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .retrieved-key {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            padding: 0.75rem;
+            border-radius: 6px;
+        }
+
+        .retrieved-key code {
+            font-size: 0.9rem;
+            color: #065f46;
+            font-weight: 600;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .btn-small {
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem;
+            color: #9ca3af;
+            text-align: center;
+        }
+
+        .empty-state p {
+            margin-top: 1rem;
+            font-size: 1.1rem;
+        }
+
+        .success-text {
+            color: #059669;
+        }
+
+        .used-text {
+            color: #dc2626;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        function App() {
+            const [categories, setCategories] = useState([]);
+            const [selectedCategory, setSelectedCategory] = useState(null);
+            const [keys, setKeys] = useState([]);
+            const [newCategoryName, setNewCategoryName] = useState('');
+            const [newKeys, setNewKeys] = useState('');
+            const [batchCount, setBatchCount] = useState('');
+            const [retrievedKeys, setRetrievedKeys] = useState([]);
+            const [showAddCategory, setShowAddCategory] = useState(false);
+            const [notification, setNotification] = useState(null);
+
+            useEffect(() => {
+                fetchCategories();
+            }, []);
+
+            useEffect(() => {
+                if (selectedCategory) {
+                    fetchKeys(selectedCategory.id);
+                }
+            }, [selectedCategory]);
+
+            const showNotification = (message, type = 'success') => {
+                setNotification({ message, type });
+                setTimeout(() => setNotification(null), 3000);
+            };
+
+            const fetchCategories = async () => {
+                try {
+                    const response = await axios.get('/api/categories');
+                    setCategories(response.data);
+                } catch (error) {
+                    showNotification('获取分类失败', 'error');
+                }
+            };
+
+            const fetchKeys = async (categoryId) => {
+                try {
+                    const response = await axios.get(`/api/categories/${categoryId}/keys`);
+                    setKeys(response.data);
+                } catch (error) {
+                    showNotification('获取卡密失败', 'error');
+                }
+            };
+
+            const createCategory = async (e) => {
+                e.preventDefault();
+                if (!newCategoryName.trim()) return;
+
+                try {
+                    await axios.post('/api/categories', { name: newCategoryName });
+                    setNewCategoryName('');
+                    setShowAddCategory(false);
+                    fetchCategories();
+                    showNotification('分类创建成功');
+                } catch (error) {
+                    showNotification('创建分类失败', 'error');
+                }
+            };
+
+            const deleteCategory = async (categoryId) => {
+                if (!window.confirm('确定要删除这个分类吗？')) return;
+
+                try {
+                    await axios.delete(`/api/categories/${categoryId}`);
+                    fetchCategories();
+                    if (selectedCategory?.id === categoryId) {
+                        setSelectedCategory(null);
+                        setKeys([]);
+                    }
+                    showNotification('分类删除成功');
+                } catch (error) {
+                    showNotification('删除分类失败', 'error');
+                }
+            };
+
+            const addKeys = async (e) => {
+                e.preventDefault();
+                if (!newKeys.trim()) return;
+
+                const keyArray = newKeys.split('\n').filter(k => k.trim());
+                
+                try {
+                    await axios.post(`/api/categories/${selectedCategory.id}/keys`, {
+                        keys: keyArray
+                    });
+                    setNewKeys('');
+                    fetchKeys(selectedCategory.id);
+                    showNotification(`成功添加 ${keyArray.length} 个卡密`);
+                } catch (error) {
+                    showNotification('添加卡密失败', 'error');
+                }
+            };
+
+            const deleteKey = async (keyId) => {
+                try {
+                    await axios.delete(`/api/categories/${selectedCategory.id}/keys/${keyId}`);
+                    fetchKeys(selectedCategory.id);
+                    showNotification('卡密删除成功');
+                } catch (error) {
+                    showNotification('删除卡密失败', 'error');
+                }
+            };
+
+            const batchGetKeys = async (e) => {
+                e.preventDefault();
+                const count = parseInt(batchCount);
+                if (!count || count < 1) return;
+
+                try {
+                    const response = await axios.post(
+                        `/api/categories/${selectedCategory.id}/keys/batch-get`,
+                        { count }
+                    );
+                    setRetrievedKeys(response.data.keys);
+                    setBatchCount('');
+                    fetchKeys(selectedCategory.id);
+                    showNotification(`成功获取 ${response.data.retrieved} 个卡密`);
+                } catch (error) {
+                    showNotification('批量获取失败', 'error');
+                }
+            };
+
+            const batchDeleteUsedKeys = async () => {
+                if (!window.confirm('确定要删除所有已使用的卡密吗？')) return;
+
+                try {
+                    const response = await axios.delete(
+                        `/api/categories/${selectedCategory.id}/keys/batch-delete-used`
+                    );
+                    fetchKeys(selectedCategory.id);
+                    showNotification(`成功删除 ${response.data.deletedCount} 个已使用的卡密`);
+                } catch (error) {
+                    showNotification('批量删除失败', 'error');
+                }
+            };
+
+            const copyToClipboard = (text) => {
+                navigator.clipboard.writeText(text);
+                showNotification('已复制到剪贴板');
+            };
+
+            const copyAllRetrievedKeys = () => {
+                const text = retrievedKeys.map(k => k.value).join('\n');
+                copyToClipboard(text);
+            };
+
+            if (!selectedCategory) {
+                return (
+                    <div className="app">
+                        {notification && (
+                            <div className={`notification ${notification.type}`}>
+                                <span>{notification.message}</span>
+                            </div>
+                        )}
+                        
+                        <div className="container">
+                            <div className="header">
+                                <div className="header-content">
+                                    <h1>🔑 卡密管理系统</h1>
+                                </div>
+                                <p className="subtitle">管理您的卡密分类和密钥</p>
+                            </div>
+
+                            <div className="categories-grid">
+                                {categories.map(category => (
+                                    <div key={category.id} className="category-card">
+                                        <div className="category-header">
+                                            <span>📁</span>
+                                            <h3>{category.name}</h3>
+                                        </div>
+                                        <div className="category-stats">
+                                            <span className="stat">
+                                                总数: {category.keys.length}
+                                            </span>
+                                            <span className="stat">
+                                                可用: {category.keys.filter(k => !k.used).length}
+                                            </span>
+                                        </div>
+                                        <div className="category-actions">
+                                            <button 
+                                                className="btn btn-primary"
+                                                onClick={() => setSelectedCategory(category)}
+                                            >
+                                                管理卡密
+                                            </button>
+                                            <button 
+                                                className="btn btn-danger-icon"
+                                                onClick={() => deleteCategory(category.id)}
+                                            >
+                                                🗑️
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+
+                                {showAddCategory ? (
+                                    <div className="category-card">
+                                        <form onSubmit={createCategory}>
+                                            <input
+                                                type="text"
+                                                placeholder="输入分类名称..."
+                                                value={newCategoryName}
+                                                onChange={(e) => setNewCategoryName(e.target.value)}
+                                                autoFocus
+                                                className="input"
+                                            />
+                                            <div className="form-actions">
+                                                <button type="submit" className="btn btn-primary">
+                                                    创建
+                                                </button>
+                                                <button 
+                                                    type="button" 
+                                                    className="btn btn-secondary"
+                                                    onClick={() => {
+                                                        setShowAddCategory(false);
+                                                        setNewCategoryName('');
+                                                    }}
+                                                >
+                                                    取消
+                                                </button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                ) : (
+                                    <div 
+                                        className="category-card add-category-card"
+                                        onClick={() => setShowAddCategory(true)}
+                                    >
+                                        <div style={{fontSize: '48px'}}>➕</div>
+                                        <p>添加新分类</p>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            const unusedKeys = keys.filter(k => !k.used);
+            const usedKeys = keys.filter(k => k.used);
+
+            return (
+                <div className="app">
+                    {notification && (
+                        <div className={`notification ${notification.type}`}>
+                            <span>{notification.message}</span>
+                        </div>
+                    )}
+
+                    <div className="container">
+                        <div className="header">
+                            <button 
+                                className="btn btn-back"
+                                onClick={() => {
+                                    setSelectedCategory(null);
+                                    setRetrievedKeys([]);
+                                }}
+                            >
+                                ← 返回
+                            </button>
+                            <div className="header-content">
+                                <h1>📁 {selectedCategory.name}</h1>
+                            </div>
+                            <div className="stats-row">
+                                <span className="stat-badge">总数: {keys.length}</span>
+                                <span className="stat-badge success">可用: {unusedKeys.length}</span>
+                                <span className="stat-badge used">已用: {usedKeys.length}</span>
+                            </div>
+                        </div>
+
+                        <div className="content-grid">
+                            <div className="panel">
+                                <h2>操作面板</h2>
+                                
+                                <div className="section">
+                                    <h3>添加卡密</h3>
+                                    <form onSubmit={addKeys}>
+                                        <textarea
+                                            className="textarea"
+                                            placeholder="每行一个卡密..."
+                                            value={newKeys}
+                                            onChange={(e) => setNewKeys(e.target.value)}
+                                            rows={5}
+                                        />
+                                        <button type="submit" className="btn btn-primary btn-block" style={{marginTop: '1rem'}}>
+                                            ➕ 添加卡密
+                                        </button>
+                                    </form>
+                                </div>
+
+                                <div className="section">
+                                    <h3>批量获取卡密</h3>
+                                    <form onSubmit={batchGetKeys}>
+                                        <input
+                                            type="number"
+                                            className="input"
+                                            placeholder="输入数量..."
+                                            value={batchCount}
+                                            onChange={(e) => setBatchCount(e.target.value)}
+                                            min="1"
+                                        />
+                                        <button type="submit" className="btn btn-success btn-block" style={{marginTop: '1rem'}}>
+                                            📥 获取卡密
+                                        </button>
+                                    </form>
+                                </div>
+
+                                <div className="section">
+                                    <h3>批量删除</h3>
+                                    <button 
+                                        className="btn btn-danger btn-block"
+                                        onClick={batchDeleteUsedKeys}
+                                        disabled={usedKeys.length === 0}
+                                    >
+                                        🗑️ 删除所有已使用卡密 ({usedKeys.length})
+                                    </button>
+                                </div>
+
+                                {retrievedKeys.length > 0 && (
+                                    <div className="section retrieved-section">
+                                        <div className="section-header">
+                                            <h3>已获取的卡密</h3>
+                                            <button 
+                                                className="btn btn-small"
+                                                onClick={copyAllRetrievedKeys}
+                                            >
+                                                📋 全部复制
+                                            </button>
+                                        </div>
+                                        <div className="retrieved-keys">
+                                            {retrievedKeys.map(key => (
+                                                <div key={key.id} className="retrieved-key">
+                                                    <code>{key.value}</code>
+                                                    <button 
+                                                        className="btn-icon"
+                                                        onClick={() => copyToClipboard(key.value)}
+                                                    >
+                                                        📋
+                                                    </button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="panel">
+                                <h2>卡密列表</h2>
+                                
+                                {unusedKeys.length > 0 && (
+                                    <div className="section">
+                                        <h3 className="success-text">可用卡密 ({unusedKeys.length})</h3>
+                                        <div className="keys-list">
+                                            {unusedKeys.map(key => (
+                                                <div key={key.id} className="key-item unused">
+                                                    <div className="key-content">
+                                                        <code>{key.value}</code>
+                                                        <span className="key-date">
+                                                            {new Date(key.createdAt).toLocaleDateString('zh-CN')}
+                                                        </span>
+                                                    </div>
+                                                    <div className="key-actions">
+                                                        <button 
+                                                            className="btn-icon"
+                                                            onClick={() => copyToClipboard(key.value)}
+                                                        >
+                                                            📋
+                                                        </button>
+                                                        <button 
+                                                            className="btn-icon danger"
+                                                            onClick={() => deleteKey(key.id)}
+                                                        >
+                                                            🗑️
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {usedKeys.length > 0 && (
+                                    <div className="section">
+                                        <h3 className="used-text">已使用卡密 ({usedKeys.length})</h3>
+                                        <div className="keys-list">
+                                            {usedKeys.map(key => (
+                                                <div key={key.id} className="key-item used">
+                                                    <div className="key-content">
+                                                        <code>{key.value}</code>
+                                                        <span className="key-date">
+                                                            使用于 {new Date(key.usedAt).toLocaleDateString('zh-CN')}
+                                                        </span>
+                                                    </div>
+                                                    <div className="key-actions">
+                                                        <button 
+                                                            className="btn-icon danger"
+                                                            onClick={() => deleteKey(key.id)}
+                                                        >
+                                                            🗑️
+                                                        </button>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                {keys.length === 0 && (
+                                    <div className="empty-state">
+                                        <div style={{fontSize: '48px'}}>🔑</div>
+                                        <p>暂无卡密</p>
+                                        <p style={{fontSize: '0.9rem', color: '#d1d5db'}}>在左侧添加您的第一个卡密</p>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
